@@ -1,0 +1,121 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11']
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Cache pip packages
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e ".[dev]"
+
+      - name: Lint with flake8
+        run: |
+          flake8 app/ ui/ tests/ --max-line-length=100 --exclude venv,__pycache__ --count --statistics
+        continue-on-error: true
+
+      - name: Check import sorting
+        run: |
+          isort --check-only app/ ui/ tests/
+        continue-on-error: true
+
+      - name: Check code formatting with black
+        run: |
+          black --check app/ ui/ tests/
+        continue-on-error: true
+
+      - name: Type check with mypy
+        run: |
+          mypy app/ --ignore-missing-imports
+        continue-on-error: true
+
+      - name: Run tests
+        run: |
+          pytest -v --cov=app --cov-report=xml --cov-report=term-missing
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage.xml
+          fail_ci_if_error: false
+
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Run Bandit security scan
+        uses: gaurav-nelson/github-action-bandit@v1
+        with:
+          path: "app/"
+        continue-on-error: true
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Build Docker image
+        run: |
+          docker build -t loan-approval:${{ github.sha }} .
+          docker build -t loan-approval:latest .
+
+      - name: Test Docker image
+        run: |
+          docker run --rm -e ANTHROPIC_API_KEY=test loan-approval:latest python -c "from app.main import app; print('App imports successfully')"
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy to staging
+        run: echo "Deploying to staging environment..."
+        # Add your staging deployment steps here
+
+  deploy-production:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Deploy to production
+        run: echo "Deploying to production environment..."
+        # Add your production deployment steps here
