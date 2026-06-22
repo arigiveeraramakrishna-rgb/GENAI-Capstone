@@ -61,16 +61,13 @@ cd /home/ubuntu/Desktop/GenAI/loan-project
 git push -u origin main
 ```
 
-When prompted for password, paste:
-```
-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
-```
+When prompted for password, paste your Personal Access Token (PAT)
 
 ### Option C: With Token in URL
 
 ```bash
 cd /home/ubuntu/Desktop/GenAI/loan-project
-git push -u https://arigiveeraramakrishna-rgb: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@github.com/arigiveeraramakrishna-rgb/GENAI-Capstone.git main
+git push -u https://USERNAME:YOUR_TOKEN@github.com/arigiveeraramakrishna-rgb/GENAI-Capstone.git main
 ```
 
 ---

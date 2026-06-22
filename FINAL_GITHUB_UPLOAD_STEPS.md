@@ -51,10 +51,7 @@ git remote -v
 git push -u origin main
 ```
 
-When prompted for password, paste your token:
-```
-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
-```
+When prompted for password, paste your Personal Access Token (PAT)
 
 ### Step 4: Verify Success
 

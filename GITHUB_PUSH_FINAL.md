@@ -2,7 +2,7 @@
 
 ## Problem Identified ⚠️
 
-Your HTTPS token (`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`) was being blocked by GitHub with a 403 permission error, even though:
+Your HTTPS token was being blocked by GitHub with a 403 permission error, even though:
 - ✅ Token is valid and verified
 - ✅ Repository exists
 - ✅ Account credentials are correct
